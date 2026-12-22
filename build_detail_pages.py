@@ -29,7 +29,7 @@ IDEAS = ROOT / "data" / "ideas.json"   # optional: ideas built on the boards (bu
 DB_DIR = ROOT / "db"
 DB_DIR.mkdir(exist_ok=True)
 
-ASSET_V = "20261117a"
+ASSET_V = "20261222a"
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">\n'
          '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
          '<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">')
@@ -127,7 +127,7 @@ def nav(active="", extra=()):
 
 
 FOOTER = f'''<footer class="site-footer">
-  <p class="foot-links"><a href="/">Home</a><a href="/start.html">Start here</a><a href="/what-are-gongbans.html">What are gongbans?</a><a href="/boards.html">Catalogue</a><a href="/issuers.html">Who makes them</a><a href="/ideas.html">Ideas</a><a href="/playbook.html">Playbook</a><a href="/boards-kingbrother.html">Kingbrother SOMs</a></p>
+  <p class="foot-links"><a href="/">Home</a><a href="/start.html">Start here</a><a href="/what-are-gongbans.html">What are gongbans?</a><a href="/boards.html">Catalogue</a><a href="/issuers.html">Who makes them</a><a href="/ideas.html">Ideas</a><a href="/playbook.html">Playbook</a><a href="/boards-kingbrother.html">Kingbrother SOMs</a><a href="/affiliate-disclosure.html">Affiliate disclosure</a></p>
   <p><a href="https://hansstam.eu">Hans Stam</a> · Berlin / Shenzhen · 20 years in China manufacturing · Author of <a href="{BOOK_URL}">GONGBANS</a> · <a href="mailto:hans.stam@gmail.com">hans.stam@gmail.com</a></p>
 </footer>
 <script src="/assets/site.js?v={ASSET_V}"></script>'''
@@ -170,6 +170,100 @@ def build_cta(name, canonical, note_html=""):
       <a class="btn primary" href="{e(build_cta_href(name, canonical))}">{e(BUILD_CTA_BUTTON)}</a>
     </div>
   </section>'''
+
+
+# ---------------------------------------------------------------------------
+# "Get this PCB made" affiliate links (passive income, Hans OK 2026-12-22) — ONE config block.
+# Fill in `ref_id` once the affiliate account exists (see agent-assistant .../passive/AFFILIATE-SIGNUP.md);
+# while it is empty the button links to the plain `base_url` (no tracking). `ref_url` = how the id goes into the
+# link ({ref} is replaced); adjust it to the exact format the partner dashboard shows.
+# NEVER add Seeed / Seeed Fusion here.
+# ---------------------------------------------------------------------------
+AFFILIATE = {
+    "jlcpcb": {"name": "JLCPCB", "base_url": "https://cart.jlcpcb.com/quote", "ref_id": "",
+               "ref_url": "https://cart.jlcpcb.com/quote?from={ref}"},
+    "pcbway": {"name": "PCBWay", "base_url": "https://www.pcbway.com/orderonline.aspx", "ref_id": "",
+               "ref_url": "https://www.pcbway.com/setinvite.aspx?inviteid={ref}"},
+}
+AFFILIATE_BLOCKED = ("seeed",)        # build aborts if one of these shows up in AFFILIATE
+AFFILIATE_REL = "sponsored noopener"
+AFFILIATE_FILE_KINDS = {"gerber", "pcb"}   # the box only shows on boards with Gerbers or a PCB layout
+AFFILIATE_DISCLOSURE = "/affiliate-disclosure.html"
+for _k, _a in AFFILIATE.items():
+    assert not any(b in (_k + _a["name"] + _a["base_url"] + _a["ref_url"]).lower() for b in AFFILIATE_BLOCKED), f"blocked affiliate: {_k}"
+
+
+def affiliate_href(key):
+    a = AFFILIATE[key]
+    ref = (a.get("ref_id") or "").strip()
+    return a["ref_url"].replace("{ref}", quote(ref, safe="")) if ref else a["base_url"]
+
+
+def board_pcb_kinds(g):
+    """File kinds of a board that matter for ordering a PCB (hosted pack, declared kinds, linked files)."""
+    kinds = set((g.get("files") or {}).keys()) if g.get("files_available") else set(g.get("files_avail") or [])
+    kinds |= {f.get("kind") for f in g.get("files_at_source") or []}
+    return kinds & AFFILIATE_FILE_KINDS
+
+
+def pcb_order_section(g):
+    """Small "Get this PCB made" box — only on boards that have Gerber or PCB files."""
+    kinds = board_pcb_kinds(g)
+    if not kinds:
+        return ""
+    what = "Gerber files" if "gerber" in kinds else "the PCB layout (export Gerbers from it first)"
+    buttons = "".join(f'<a class="btn outline" href="{e(affiliate_href(k))}" target="_blank" rel="{AFFILIATE_REL}">{e(a["name"])} ↗</a>'
+                      for k, a in AFFILIATE.items())
+    return f'''
+  <section class="dsection pcb-order" id="pcb-order">
+    <div class="pcb-order-box">
+      <div class="pcb-order-text">
+        <div class="dsection-label">Get this PCB made</div>
+        <p>This board comes with {e(what)}. Upload them to a PCB maker for a quote on bare boards or assembly.</p>
+        <p class="note">We may earn a commission. <a href="{AFFILIATE_DISCLOSURE}">Disclosure</a></p>
+      </div>
+      <div class="pcb-order-buttons">{buttons}</div>
+    </div>
+  </section>'''
+
+
+def render_disclosure():
+    names = " and ".join(a["name"] for a in AFFILIATE.values())
+    return f'''{head("Affiliate disclosure · GONGBANS", "How GONGBANS uses affiliate links to PCB makers, and what that means for you.", "affiliate-disclosure.html", "website")}
+<body>
+{nav("")}
+
+<div class="page-header">
+  <div class="page-header-inner">
+    <div class="header-id">AFFILIATE DISCLOSURE · UPDATED DECEMBER 2026</div>
+    <h1>Affiliate <em>disclosure</em></h1>
+    <p class="sub">Some links on this site are affiliate links. Here is what that means.</p>
+  </div>
+</div>
+
+<main class="detail">
+  <section class="dsection" id="what">
+    <div class="dsection-label">In short</div>
+    <h2>What we link to</h2>
+    <p>Board pages with Gerber or PCB files have a "Get this PCB made" box with links to PCB makers ({e(names)}). If you order through one of those links, GONGBANS may earn a commission from the PCB maker. You pay the same price.</p>
+    <p>The links are marked <code>rel="sponsored"</code>. We are not paid to list a board, and a commission never decides which boards are in the catalogue or what we write about them.</p>
+  </section>
+  <section class="dsection" id="choice">
+    <div class="dsection-label">Your choice</div>
+    <h2>Use any maker you like</h2>
+    <p>Gerber files work with any PCB maker. Compare prices, lead times and assembly options yourself, and check the design and its licence on the source page before you order. The PCB maker, not GONGBANS, is responsible for your order.</p>
+  </section>
+  <section class="dsection" id="other">
+    <div class="dsection-label">Other links</div>
+    <h2>Everything else</h2>
+    <p>Links to issuers, datasheets and source pages are plain links. The "Get this built" box leads to a sourcing and manufacturing team in Shenzhen and Europe that Hans Stam works with. The GONGBANS book is written by Hans Stam. Questions: <a href="mailto:hans.stam@gmail.com">hans.stam@gmail.com</a>.</p>
+  </section>
+</main>
+
+{FOOTER}
+</body>
+</html>
+'''
 
 
 # ---------------------------------------------------------------------------
@@ -513,7 +607,7 @@ def render_board(g, index, ideas_by_board=None):
   </section>
 {silicon_section(g)}
 {credit_section(g)}
-{files_html}
+{files_html}{pcb_order_section(g)}
 {bom_section(g)}
 {source_section(g)}
 {hans_note_section(g)}
@@ -701,6 +795,10 @@ def main():
     issuers = json.loads(ISSUERS.read_text(encoding="utf-8"))
     (ROOT / "issuers.html").write_text(render_issuers(issuers, stats), encoding="utf-8")
     print(f"issuers.html: {len(issuers['board_issuers'])} publishers, {len(issuers['solution_houses'])} solution houses")
+
+    (ROOT / "affiliate-disclosure.html").write_text(render_disclosure(), encoding="utf-8")
+    print(f"affiliate-disclosure.html: written; PCB box on {sum(1 for g in gongbans if board_pcb_kinds(g))} board pages; "
+          f"ref ids set: {[k for k, a in AFFILIATE.items() if (a.get('ref_id') or '').strip()] or 'none (plain links)'}")
 
     import build_guides                     # lazy: build_guides imports nav/head/FOOTER from this module
     build_guides.build()
