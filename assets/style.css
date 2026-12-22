@@ -576,3 +576,12 @@ main.detail.start{max-width:900px}
 @media(min-width:1100px) and (max-width:1279px){
   nav.site-nav .links a[href^="#"]{display:none}
 }
+/* "Get this PCB made" affiliate box (board pages with Gerber/PCB files) */
+.pcb-order-box{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 24px;border:1px solid rgba(201,168,76,0.35);border-radius:6px;padding:18px 22px;background:rgba(201,168,76,0.06)}
+.pcb-order-text{flex:1;min-width:220px}
+.pcb-order-text .dsection-label{margin-bottom:6px}
+.pcb-order-text p{margin:0;font-size:15px;line-height:1.55}
+.pcb-order-text p.note{font-size:12px;opacity:0.7;margin-top:6px}
+.pcb-order-buttons{display:flex;gap:10px;flex-wrap:wrap}
+.pcb-order-buttons .btn{font-size:14px;padding:10px 20px;white-space:nowrap}
+@media(max-width:600px){.pcb-order-buttons{width:100%}.pcb-order-buttons .btn{flex:1;justify-content:center}}
